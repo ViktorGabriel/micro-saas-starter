@@ -1,0 +1,23 @@
+# deps
+/node_modules
+
+# next
+/.next/
+/out/
+next-env.d.ts
+*.tsbuildinfo
+
+# prisma
+/src/generated/
+/data/
+*.db
+*.db-journal
+
+# env
+.env
+.env*.local
+
+# misc
+.DS_Store
+*.log
+coverage/

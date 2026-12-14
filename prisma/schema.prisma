@@ -1,0 +1,148 @@
+// Prisma 7: o client é gerado em src/generated/prisma e a URL do banco
+// é configurada em prisma.config.ts (driver adapter better-sqlite3).
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Plan {
+  FREE
+  PRO
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAST_DUE
+  CANCELED
+}
+
+enum CheckoutStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  SUCCEEDED
+  FAILED
+}
+
+enum CustomerStatus {
+  ACTIVE
+  TRIAL
+  CHURNED
+}
+
+enum CustomerTier {
+  STARTER
+  GROWTH
+  SCALE
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  plan         Plan     @default(FREE)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions         Session[]
+  subscription     Subscription?
+  checkoutSessions CheckoutSession[]
+  payments         Payment[]
+  customers        Customer[]
+}
+
+/// Sessão server-side. O cookie carrega um JWT assinado com o id da sessão;
+/// apagar a linha revoga a sessão imediatamente.
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Subscription {
+  id                     String             @id @default(cuid())
+  userId                 String             @unique
+  user                   User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan                   Plan
+  status                 SubscriptionStatus
+  providerSubscriptionId String             @unique
+  currentPeriodEnd       DateTime
+  canceledAt             DateTime?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+}
+
+model CheckoutSession {
+  id          String         @id @default(cuid())
+  userId      String
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan        Plan
+  amountCents Int
+  currency    String         @default("BRL")
+  status      CheckoutStatus @default(PENDING)
+  expiresAt   DateTime
+  completedAt DateTime?
+  createdAt   DateTime       @default(now())
+
+  payments Payment[]
+
+  @@index([userId, status])
+}
+
+model Payment {
+  id                String           @id @default(cuid())
+  userId            String
+  user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  checkoutSessionId String?
+  checkoutSession   CheckoutSession? @relation(fields: [checkoutSessionId], references: [id], onDelete: SetNull)
+  providerPaymentId String           @unique
+  amountCents       Int
+  currency          String           @default("BRL")
+  status            PaymentStatus
+  cardLast4         String?
+  failureReason     String?
+  createdAt         DateTime         @default(now())
+
+  @@index([userId, createdAt])
+}
+
+/// Registro de eventos de webhook já processados (idempotência).
+model WebhookEvent {
+  id          String   @id
+  type        String
+  payload     String
+  processedAt DateTime @default(now())
+}
+
+/// Clientes do seu produto: alimentam as métricas, a tabela e os gráficos do dashboard.
+model Customer {
+  id        String         @id @default(cuid())
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  email     String
+  company   String
+  status    CustomerStatus
+  tier      CustomerTier
+  mrrCents  Int
+  createdAt DateTime
+  churnedAt DateTime?
+
+  @@index([userId, status])
+  @@index([userId, createdAt])
+}

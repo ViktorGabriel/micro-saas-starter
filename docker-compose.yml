@@ -1,0 +1,45 @@
+name: micro-saas-starter
+
+x-app-env: &app-env
+  DATABASE_URL: file:/app/data/app.db
+  APP_URL: ${APP_URL:-http://localhost:3000}
+  SESSION_SECRET: ${SESSION_SECRET:?Defina SESSION_SECRET no .env (mín. 32 caracteres)}
+  WEBHOOK_SECRET: ${WEBHOOK_SECRET:?Defina WEBHOOK_SECRET no .env (mín. 16 caracteres)}
+
+services:
+  app:
+    build:
+      context: .
+      target: runner
+    image: micro-saas-starter:latest
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      <<: *app-env
+    volumes:
+      - app-data:/app/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+  # Cria a conta demo (demo@exemplo.com / demo12345) com dados de exemplo.
+  # Uso: docker compose --profile seed run --rm seed
+  seed:
+    profiles: ["seed"]
+    build:
+      context: .
+      target: seed
+    environment:
+      <<: *app-env
+    volumes:
+      - app-data:/app/data
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  app-data:
