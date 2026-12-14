@@ -1,0 +1,88 @@
+@import "tailwindcss";
+
+/*
+ * Tokens do Faro. Azul-tinta para estrutura e ação, âmbar só no "facho" da marca
+ * e no selo Pro. Os azuis dos gráficos vêm da mesma rampa (validada para daltonismo).
+ */
+@theme {
+  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: #f2f4f7;
+  --color-surface: #ffffff;
+  --color-ink: #0f1b2d;
+  --color-muted: #586274;
+  --color-line: #dde2e9;
+  --color-line-strong: #c3cad5;
+
+  --color-brand: #1757ac;
+  --color-brand-strong: #0e3d7e;
+  --color-brand-soft: #e7eef8;
+  --color-beam: #f2b33d;
+  --color-beam-soft: #fdf1d8;
+
+  --color-success: #006c10;
+  --color-success-soft: #e3f3e5;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+
+  --color-series-1: #257de0;
+  --color-series-2: #f47230;
+  --color-series-3: #00b894;
+
+  --radius-control: 0.5rem;
+  --radius-panel: 0.875rem;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-canvas text-ink font-sans;
+    font-feature-settings: "ss01", "cv11";
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display text-ink;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-beam-soft);
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Único movimento automático do site: o facho desenha a curva de receita no hero. */
+@keyframes draw-line {
+  from {
+    stroke-dashoffset: var(--path-length, 1000);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-draw {
+  stroke-dasharray: var(--path-length, 1000);
+  animation: draw-line 1.6s cubic-bezier(0.65, 0, 0.35, 1) 0.2s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-draw {
+    animation: none;
+    stroke-dasharray: none;
+  }
+}
